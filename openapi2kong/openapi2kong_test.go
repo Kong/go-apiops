@@ -241,6 +241,35 @@ func Test_Openapi2kong_SkipRouteByHeader(t *testing.T) {
 	}
 }
 
+// Test_Openapi2kong_SkipHeaderFallbackRoute verifies that the header fallback route is omitted.
+func Test_Openapi2kong_SkipHeaderFallbackRoute(t *testing.T) {
+	suffix := ".expected_skip_fallback.json"
+	files := findFilesBySuffix(t, fixturePath, suffix)
+
+	for _, file := range files {
+		fileName := strings.TrimSuffix(file.Name(), suffix)
+
+		fileNameIn := fileName + ".yaml"
+		fileNameOut := fileName + ".generated_skip_fallback.json"
+
+		dataIn, _ := os.ReadFile(fixturePath + fileNameIn)
+		dataOut, err := Convert(dataIn, O2kOptions{
+			Tags:                    []string{"OAS3_import", "OAS3file_" + fileNameIn},
+			SkipHeaderFallbackRoute: true,
+		})
+
+		if err != nil {
+			t.Error(fmt.Sprintf("'%s' didn't expect error: %%w", fixturePath+fileNameIn), err)
+		} else {
+			JSONOut, _ := json.MarshalIndent(dataOut, "", "  ")
+			os.WriteFile(fixturePath+fileNameOut, JSONOut, 0o600)
+			JSONExpected, _ := os.ReadFile(fixturePath + file.Name())
+			assert.JSONEq(t, string(JSONExpected), string(JSONOut),
+				"'%s': the JSON blobs should be equal", fixturePath+fileNameIn)
+		}
+	}
+}
+
 // Test_Openapi2kong_IgnoreSecurityErrors verifies that --ignore-security-errors
 // does not suppress OIDC plugin generation for valid single openIdConnect schemes.
 // Regression test for https://github.com/Kong/deck/issues/1829
