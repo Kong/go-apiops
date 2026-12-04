@@ -53,6 +53,8 @@ type O2kOptions struct {
 	TreatAllHeadersAsRequired bool
 	// Skip generation of separate routes for header parameter enums
 	SkipRouteByHeader bool
+	// Skip the fallback route without header matching, generated next to the per-enum header routes
+	SkipHeaderFallbackRoute bool
 	// Enable service reuse: when multiple paths have identical server configurations
 	// and no path-level plugins, they will share a single Kong service instead of
 	// creating duplicate services. This reduces resource bloat in Kong.
@@ -1368,7 +1370,8 @@ func Convert(content []byte, opts O2kOptions) (map[string]interface{}, error) {
 
 			headerParams := findHeaderParamsForRouting(operation.Parameters, pathitem.Parameters, opts.TreatAllHeadersAsRequired)
 
-			if len(headerParams) > 0 && !opts.SkipRouteByHeader {
+			hasHeaderRoutes := len(headerParams) > 0 && !opts.SkipRouteByHeader
+			if hasHeaderRoutes {
 				// This operation has header parameters, we need to create different routes based on the header values
 				headerValueCombinations := constructHeaderCombinationsForRouting(headerParams)
 
@@ -1409,7 +1412,9 @@ func Convert(content []byte, opts O2kOptions) (map[string]interface{}, error) {
 
 			// If no required header params exist, we add one route.
 			// In case they exist, this acts as a fallback route without header based routing.
-			operationRoutes = append(operationRoutes, route)
+			if !hasHeaderRoutes || !opts.SkipHeaderFallbackRoute {
+				operationRoutes = append(operationRoutes, route)
+			}
 			operationService["routes"] = operationRoutes
 		}
 	}
