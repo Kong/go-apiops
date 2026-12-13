@@ -213,15 +213,15 @@ paths:
 }
 
 func Test_Openapi2kong_SkipRouteByHeader(t *testing.T) {
-	suffix := ".expected_skip_header.json"
+	suffix := ".skip_header.expected.json"
 	files := findFilesBySuffix(t, fixturePath, suffix)
 
 	for _, file := range files {
 		fileName := strings.TrimSuffix(file.Name(), suffix)
 
 		fileNameIn := fileName + ".yaml"
-		fileNameExpected := fileName + ".expected_skip_header.json"
-		fileNameOut := fileName + ".generated_skip_header.json"
+		fileNameExpected := fileName + suffix
+		fileNameOut := fileName + ".skip_header.generated.json"
 
 		dataIn, _ := os.ReadFile(fixturePath + fileNameIn)
 		dataOut, err := Convert(dataIn, O2kOptions{
@@ -243,14 +243,15 @@ func Test_Openapi2kong_SkipRouteByHeader(t *testing.T) {
 
 // Test_Openapi2kong_SkipHeaderFallbackRoute verifies that the header fallback route is omitted.
 func Test_Openapi2kong_SkipHeaderFallbackRoute(t *testing.T) {
-	suffix := ".expected_skip_fallback.json"
+	suffix := ".skip_fallback.expected.json"
 	files := findFilesBySuffix(t, fixturePath, suffix)
 
 	for _, file := range files {
 		fileName := strings.TrimSuffix(file.Name(), suffix)
 
 		fileNameIn := fileName + ".yaml"
-		fileNameOut := fileName + ".generated_skip_fallback.json"
+		fileNameExpected := fileName + suffix
+		fileNameOut := fileName + ".skip_fallback.generated.json"
 
 		dataIn, _ := os.ReadFile(fixturePath + fileNameIn)
 		dataOut, err := Convert(dataIn, O2kOptions{
@@ -263,7 +264,7 @@ func Test_Openapi2kong_SkipHeaderFallbackRoute(t *testing.T) {
 		} else {
 			JSONOut, _ := json.MarshalIndent(dataOut, "", "  ")
 			os.WriteFile(fixturePath+fileNameOut, JSONOut, 0o600)
-			JSONExpected, _ := os.ReadFile(fixturePath + file.Name())
+			JSONExpected, _ := os.ReadFile(fixturePath + fileNameExpected)
 			assert.JSONEq(t, string(JSONExpected), string(JSONOut),
 				"'%s': the JSON blobs should be equal", fixturePath+fileNameIn)
 		}
