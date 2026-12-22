@@ -30,6 +30,7 @@ deck file openapi2mcp --spec <input-oas-file> --output-file <output-deck-file>
 | `--mode` | MCP proxy mode: `conversion-listener` or `conversion` | `conversion-listener` |
 | `--path-prefix` | Custom path prefix for the MCP route | `/<service-name>-mcp` |
 | `--include-direct-route` | Include direct routes to original API paths | `false` |
+| `--include-responses` | Include each operation's responses in its tool | `false` |
 | `--ignore-security-errors` | Ignore errors for unsupported security schemes when ACL generation is active | `false` |
 
 ## How It Works
@@ -51,6 +52,7 @@ Each OpenAPI operation is converted to an MCP tool with:
 - **path**: The operation path with parameter placeholders
 - **parameters**: Query, path, and header parameters with simplified schemas
 - **request_body**: Request body schema (for POST, PUT, PATCH operations)
+- **responses**: Response schemas by status code, only with `--include-responses`. The `ai-mcp-proxy` plugin uses them to validate the upstream response and map it to structured output
 - **annotations.title**: The operation `summary`
 
 ### Schema Simplification

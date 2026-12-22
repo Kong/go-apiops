@@ -1,0 +1,235 @@
+{
+  "_format_version": "3.0",
+  "services": [
+    {
+      "host": "api.example.com",
+      "id": "79934469-007a-5a91-8968-d90e670fa91f",
+      "name": "users-api",
+      "path": "/",
+      "plugins": [],
+      "port": 443,
+      "protocol": "https",
+      "routes": [
+        {
+          "id": "ea0e3322-84d3-5558-9d38-268d0940b434",
+          "name": "users-api-mcp",
+          "paths": [
+            "/users-api-mcp"
+          ],
+          "plugins": [
+            {
+              "config": {
+                "mode": "conversion-listener",
+                "tools": [
+                  {
+                    "annotations": {
+                      "title": "List all users"
+                    },
+                    "description": "List all users",
+                    "method": "GET",
+                    "name": "list-users",
+                    "path": "/users",
+                    "responses": {
+                      "200": {
+                        "content": {
+                          "application/json": {
+                            "schema": {
+                              "items": {
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "name": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            }
+                          },
+                          "text/csv": {
+                            "schema": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "description": "The users"
+                      }
+                    }
+                  },
+                  {
+                    "annotations": {
+                      "title": "Create a user"
+                    },
+                    "description": "Create a user",
+                    "method": "POST",
+                    "name": "create-user",
+                    "path": "/users",
+                    "request_body": {
+                      "content": {
+                        "application/json": {
+                          "schema": {
+                            "properties": {
+                              "id": {
+                                "type": "string"
+                              },
+                              "name": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id"
+                            ],
+                            "type": "object"
+                          }
+                        }
+                      },
+                      "required": true
+                    },
+                    "responses": {
+                      "201": {
+                        "content": {
+                          "application/json": {
+                            "schema": {
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id"
+                              ],
+                              "type": "object"
+                            }
+                          }
+                        },
+                        "description": "The created user"
+                      },
+                      "default": {
+                        "content": {
+                          "application/problem+json": {
+                            "schema": {
+                              "properties": {
+                                "title": {
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            }
+                          }
+                        },
+                        "description": "Unexpected error"
+                      }
+                    }
+                  },
+                  {
+                    "annotations": {
+                      "title": "Delete a user"
+                    },
+                    "description": "Delete a user",
+                    "method": "DELETE",
+                    "name": "delete-user",
+                    "parameters": [
+                      {
+                        "in": "path",
+                        "name": "userId",
+                        "required": true,
+                        "schema": {
+                          "type": "string"
+                        }
+                      }
+                    ],
+                    "path": "/users/{userId}",
+                    "responses": {
+                      "204": {
+                        "description": "User deleted"
+                      }
+                    }
+                  },
+                  {
+                    "annotations": {
+                      "title": "Get a user by ID"
+                    },
+                    "description": "Get a user by ID",
+                    "method": "GET",
+                    "name": "get-user",
+                    "parameters": [
+                      {
+                        "in": "path",
+                        "name": "userId",
+                        "required": true,
+                        "schema": {
+                          "type": "string"
+                        }
+                      }
+                    ],
+                    "path": "/users/{userId}",
+                    "responses": {
+                      "200": {
+                        "content": {
+                          "application/json": {
+                            "schema": {
+                              "properties": {
+                                "id": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "id"
+                              ],
+                              "type": "object"
+                            }
+                          }
+                        },
+                        "description": "The user"
+                      },
+                      "404": {
+                        "content": {
+                          "application/json": {
+                            "schema": {
+                              "properties": {
+                                "message": {
+                                  "type": "string"
+                                }
+                              },
+                              "type": "object"
+                            }
+                          }
+                        },
+                        "description": "User not found"
+                      }
+                    }
+                  }
+                ]
+              },
+              "id": "425fa81a-5dd0-5226-b924-d92c48d4c3db",
+              "name": "ai-mcp-proxy",
+              "tags": [
+                "OAS3_import",
+                "OAS3file_10-responses.yaml"
+              ]
+            }
+          ],
+          "tags": [
+            "OAS3_import",
+            "OAS3file_10-responses.yaml"
+          ]
+        }
+      ],
+      "tags": [
+        "OAS3_import",
+        "OAS3file_10-responses.yaml"
+      ]
+    }
+  ]
+}

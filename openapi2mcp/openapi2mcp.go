@@ -52,6 +52,9 @@ type O2MOptions struct {
 	IncludeDirectRoute bool
 	// Ignore security errors (unsupported schemes, missing x-kong-mcp-acl extension)
 	IgnoreSecurityErrors bool
+	// Include each operation's responses in its tool, so the ai-mcp-proxy plugin
+	// can validate the upstream response and map it to structured output
+	IncludeResponses bool
 }
 
 // setDefaults sets the defaults for the OpenAPI2MCP operation.
@@ -379,21 +382,65 @@ func buildRequestBody(rb *v3.RequestBody) map[string]interface{} {
 	}
 
 	if rb.Content != nil {
-		content := make(map[string]interface{})
-		for pair := rb.Content.First(); pair != nil; pair = pair.Next() {
-			mediaType := pair.Key()
-			mediaTypeObj := pair.Value()
+		result["content"] = buildContent(rb.Content)
+	}
 
-			mediaContent := make(map[string]interface{})
-			if mediaTypeObj.Schema != nil {
-				schema := mediaTypeObj.Schema.Schema()
-				if schema != nil {
-					mediaContent["schema"] = simplifySchema(schema)
-				}
+	return result
+}
+
+// buildContent builds a content object (media type -> simplified schema)
+func buildContent(content *orderedmap.Map[string, *v3.MediaType]) map[string]interface{} {
+	result := make(map[string]interface{})
+	for pair := content.First(); pair != nil; pair = pair.Next() {
+		mediaContent := make(map[string]interface{})
+		if mediaTypeObj := pair.Value(); mediaTypeObj != nil && mediaTypeObj.Schema != nil {
+			schema := mediaTypeObj.Schema.Schema()
+			if schema != nil {
+				mediaContent["schema"] = simplifySchema(schema)
 			}
-			content[mediaType] = mediaContent
 		}
-		result["content"] = content
+		result[pair.Key()] = mediaContent
+	}
+	return result
+}
+
+// buildResponses builds the responses object for an MCP tool, keyed by
+// status code (and "default"), in the same shape as the OpenAPI responses object
+func buildResponses(responses *v3.Responses) map[string]interface{} {
+	if responses == nil {
+		return nil
+	}
+
+	result := make(map[string]interface{})
+	if responses.Codes != nil {
+		for pair := responses.Codes.First(); pair != nil; pair = pair.Next() {
+			if response := buildResponse(pair.Value()); response != nil {
+				result[pair.Key()] = response
+			}
+		}
+	}
+	if response := buildResponse(responses.Default); response != nil {
+		result["default"] = response
+	}
+
+	if len(result) == 0 {
+		return nil
+	}
+	return result
+}
+
+// buildResponse builds a single response (description and content) for an MCP tool
+func buildResponse(response *v3.Response) map[string]interface{} {
+	if response == nil {
+		return nil
+	}
+
+	result := map[string]interface{}{}
+	if response.Description != "" {
+		result["description"] = response.Description
+	}
+	if response.Content != nil && response.Content.Len() > 0 {
+		result["content"] = buildContent(response.Content)
 	}
 
 	return result
@@ -406,6 +453,7 @@ func buildMCPTool(
 	operation *v3.Operation,
 	pathParams []*v3.Parameter,
 	acl map[string]interface{},
+	includeResponses bool,
 ) (map[string]interface{}, error) {
 	// Get tool name: x-kong-mcp-tool-name > operationId
 	toolName, err := getExtensionString(operation.Extensions, "x-kong-mcp-tool-name")
@@ -476,6 +524,13 @@ func buildMCPTool(
 	// Add request body
 	if operation.RequestBody != nil {
 		tool["request_body"] = buildRequestBody(operation.RequestBody)
+	}
+
+	// Add responses
+	if includeResponses {
+		if responses := buildResponses(operation.Responses); responses != nil {
+			tool["responses"] = responses
+		}
 	}
 
 	// Add ACL if provided
@@ -624,7 +679,7 @@ func Convert(content []byte, opts O2MOptions) (map[string]interface{}, error) {
 					}
 				}
 
-				tool, err := buildMCPTool(pathKey, methodKey, operation, pathItem.Parameters, toolACL)
+				tool, err := buildMCPTool(pathKey, methodKey, operation, pathItem.Parameters, toolACL, opts.IncludeResponses)
 				if err != nil {
 					return nil, fmt.Errorf("failed to build MCP tool for %s %s: %w", methodKey, pathKey, err)
 				}

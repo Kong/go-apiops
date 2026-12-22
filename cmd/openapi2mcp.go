@@ -80,6 +80,14 @@ func executeOpenapi2Mcp(cmd *cobra.Command, _ []string) error {
 		}
 	}
 
+	var includeResponses bool
+	{
+		includeResponses, err = cmd.Flags().GetBool("include-responses")
+		if err != nil {
+			return fmt.Errorf("failed getting cli argument 'include-responses'; %w", err)
+		}
+	}
+
 	var noID bool
 	{
 		noID, err = cmd.Flags().GetBool("no-id")
@@ -102,6 +110,7 @@ func executeOpenapi2Mcp(cmd *cobra.Command, _ []string) error {
 		Mode:                 mode,
 		PathPrefix:           pathPrefix,
 		IncludeDirectRoute:   includeDirectRoute,
+		IncludeResponses:     includeResponses,
 		SkipID:               noID,
 		IgnoreSecurityErrors: ignoreSecurityErrors,
 	}
@@ -214,6 +223,9 @@ directive from the file)`)
 		`custom path prefix for the MCP route (default: /{service-name}-mcp)`)
 	openapi2mcpCmd.Flags().BoolP("include-direct-route", "", false,
 		`also generate non-MCP routes for direct API access`)
+	openapi2mcpCmd.Flags().BoolP("include-responses", "", false,
+		`include each operation's responses in its tool, so the plugin can validate
+the upstream response and return it as structured output`)
 	openapi2mcpCmd.Flags().BoolP("no-id", "", false,
 		`do not generate UUIDs for entities`)
 	openapi2mcpCmd.Flags().BoolP("ignore-security-errors", "", false,
