@@ -166,6 +166,64 @@ func Test_Openapi2mcp_DirectRoute(t *testing.T) {
 		"the JSON blobs should be equal for IncludeDirectRoute=true")
 }
 
+func Test_Openapi2mcp_IncludeResponses(t *testing.T) {
+	// Test with IncludeResponses=true
+	fileNameIn := "10-responses.yaml"
+	fileNameExpected := "10-responses.expected.json"
+	fileNameOut := "10-responses.generated.json"
+
+	dataIn, err := os.ReadFile(fixturePath + fileNameIn)
+	if err != nil {
+		t.Fatalf("Failed to read input file: %v", err)
+	}
+
+	dataOut, err := Convert(dataIn, O2MOptions{
+		Tags:             []string{"OAS3_import", "OAS3file_" + fileNameIn},
+		IncludeResponses: true,
+	})
+	if err != nil {
+		t.Errorf("didn't expect error: %v", err)
+		return
+	}
+
+	JSONOut, _ := json.MarshalIndent(dataOut, "", "  ")
+	os.WriteFile(fixturePath+fileNameOut, JSONOut, 0o600)
+	JSONExpected, err := os.ReadFile(fixturePath + fileNameExpected)
+	if err != nil {
+		t.Fatalf("Failed to read expected file: %v", err)
+	}
+
+	assert.JSONEq(t, string(JSONExpected), string(JSONOut),
+		"the JSON blobs should be equal for IncludeResponses=true")
+}
+
+func Test_Openapi2mcp_ResponsesOmittedByDefault(t *testing.T) {
+	dataIn, err := os.ReadFile(fixturePath + "10-responses.yaml")
+	if err != nil {
+		t.Fatalf("Failed to read input file: %v", err)
+	}
+
+	dataOut, err := Convert(dataIn, O2MOptions{SkipID: true})
+	if err != nil {
+		t.Fatalf("didn't expect error: %v", err)
+	}
+
+	services := dataOut["services"].([]interface{})
+	service := services[0].(map[string]interface{})
+	routes := service["routes"].([]interface{})
+	route := routes[0].(map[string]interface{})
+	plugins := route["plugins"].([]interface{})
+	plugin := plugins[0].(map[string]interface{})
+	config := plugin["config"].(map[string]interface{})
+	tools := config["tools"].([]interface{})
+
+	assert.Len(t, tools, 4)
+	for _, tool := range tools {
+		assert.NotContains(t, tool.(map[string]interface{}), "responses",
+			"responses should only be added with IncludeResponses=true")
+	}
+}
+
 func Test_Openapi2mcp_KongExtensions(t *testing.T) {
 	// Test with Kong extensions
 	fileNameIn := "05-kong-extensions.yaml"
